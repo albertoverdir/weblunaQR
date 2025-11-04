@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cafetería LUNA LLENA - Escáner QR</title>
+    <script src="https://unpkg.com/html5-qrcode/minified/html5-qrcode.min.js"></script>
+    <style>
+        :root {
+            --color-crema: #EADBC8;
+            --color-lila: #CDB4DB;
+            --color-verde: #A3B18A;
+            --color-azul: #2E4057;
+            --color-blanco: #FFF6F9;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: var(--color-crema);
+            color: var(--color-azul);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 600px;
+            width: 100%;
+            background-color: var(--color-blanco);
+            border-radius: 15px;
+            padding: 2rem;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+        
+        .logo-container {
+            width: 150px;
+            height: 150px;
+            margin: 0 auto 1.5rem;
+            background-color: var(--color-blanco);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 5px solid var(--color-lila);
+        }
+        
+        .logo-placeholder {
+            color: var(--color-azul);
+            font-size: 0.9rem;
+            text-align: center;
+            padding: 1rem;
+        }
+        
+        h1 {
+            font-size: 2.2rem;
+            margin-bottom: 0.5rem;
+            color: var(--color-azul);
+        }
+        
+        .tagline {
+            font-style: italic;
+            font-size: 1.1rem;
+            color: var(--color-azul);
+            margin-bottom: 1.5rem;
+        }
+        
+        .qr-instructions {
+            margin-bottom: 1.5rem;
+            line-height: 1.5;
+        }
+        
+        #reader {
+            width: 100%;
+            margin: 1rem 0;
+            border-radius: 10px;
+            min-height: 300px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: rgba(163, 177, 138, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn {
+            display: inline-block;
+            background-color: var(--color-verde);
+            color: var(--color-blanco);
+            padding: 0.8rem 1.5rem;
+            border: none;
+            border-radius: 50px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            margin: 0.5rem;
+            font-weight: 600;
+        }
+        
+        .btn:hover {
+            background-color: var(--color-lila);
+            transform: translateY(-3px);
+            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .btn-secondary {
+            background-color: var(--color-lila);
+        }
+        
+        .btn-secondary:hover {
+            background-color: var(--color-verde);
+        }
+        
+        #result {
+            margin-top: 1rem;
+            padding: 1rem;
+            border-radius: 8px;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .success {
+            background-color: rgba(163, 177, 138, 0.2);
+            color: var(--color-azul);
+            border: 1px solid var(--color-verde);
+        }
+        
+        .error {
+            background-color: rgba(255, 0, 0, 0.1);
+            color: #d32f2f;
+            border: 1px solid #d32f2f;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .permission-info {
+            background-color: rgba(205, 180, 219, 0.2);
+            padding: 1rem;
+            border-radius: 8px;
+            margin: 1rem 0;
+            font-size: 0.9rem;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 1.5rem;
+            }
+            
+            h1 {
+                font-size: 1.8rem;
+            }
+            
+            .logo-container {
+                width: 120px;
+                height: 120px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo-container">
+            <div class="logo-placeholder">
+                LOGOTIPO<br>
+                (150x150px)
+            </div>
+        </div>
+        <h1>CAFETERÍA LUNA LLENA</h1>
+        <p class="tagline">Donde cada taza es una experiencia celestial</p>
+        
+        <p class="qr-instructions">Escanea el código QR con tu cámara para obtener información especial y contactarnos directamente por WhatsApp.</p>
+        
+        <div class="permission-info">
+            <p><strong>Nota:</strong> Al hacer clic en "Abrir Escáner QR", el navegador te pedirá permiso para acceder a tu cámara. Debes permitir el acceso para que el escáner funcione.</p>
+        </div>
+        
+        <div id="reader"></div>
+        
+        <div id="result"></div>
+        
+        <button id="startScanner" class="btn">Abrir Escáner QR</button>
+        <button id="stopScanner" class="btn btn-secondary hidden">Detener Escáner</button>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const startButton = document.getElementById('startScanner');
+            const stopButton = document.getElementById('stopScanner');
+            const resultContainer = document.getElementById('result');
+            let html5QrcodeScanner;
+            let isScanning = false;
+            
+            startButton.addEventListener('click', startScanner);
+            stopButton.addEventListener('click', stopScanner);
+            
+            function startScanner() {
+                if (isScanning) return;
+                
+                // Cambiar visibilidad de botones
+                startButton.classList.add('hidden');
+                stopButton.classList.remove('hidden');
+                
+                // Limpiar resultados anteriores
+                resultContainer.innerHTML = '';
+                resultContainer.className = '';
+                
+                // Inicializar el escáner
+                html5QrcodeScanner = new Html5Qrcode("reader");
+                isScanning = true;
+                
+                const qrCodeSuccessCallback = (decodedText, decodedResult) => {
+                    // Mostrar resultado exitoso
+                    resultContainer.innerHTML = `<p>¡Código QR escaneado con éxito!</p><p>Redirigiendo a WhatsApp...</p>`;
+                    resultContainer.classList.add('success');
+                    
+                    // Detener el escáner después de leer un código
+                    html5QrcodeScanner.stop().then((ignore) => {
+                        isScanning = false;
+                        // Redirigir a WhatsApp con el contenido del código QR
+                        const whatsappUrl = `https://wa.me/+529512490974?text=${encodeURIComponent(decodedText)}`;
+                        window.location.href = whatsappUrl;
+                    }).catch((err) => {
+                        console.error("Error al detener el escáner:", err);
+                        isScanning = false;
+                        // Si hay error al detener, igual redirigir
+                        const whatsappUrl = `https://wa.me/+529512490974?text=${encodeURIComponent(decodedText)}`;
+                        window.location.href = whatsappUrl;
+                    });
+                };
+                
+                const qrCodeErrorCallback = (errorMessage) => {
+                    // No hacer nada para evitar mensajes de error constantes
+                    // Solo se mostrarán errores críticos
+                };
+                
+                const config = { 
+                    fps: 10, 
+                    qrbox: { width: 250, height: 250 },
+                    supportedScanTypes: [Html5QrcodeScanType.SCAN_TYPE_QR_CODE]
+                };
+                
+                // Iniciar el escáner
+                html5QrcodeScanner.start(
+                    { facingMode: "environment" }, 
+                    config, 
+                    qrCodeSuccessCallback, 
+                    qrCodeErrorCallback
+                ).catch((err) => {
+                    console.error("Error al iniciar el escáner:", err);
+                    resultContainer.innerHTML = `<p>Error al acceder a la cámara: ${err}</p>
+                                                <p>Asegúrate de haber permitido el acceso a la cámara y que estés usando HTTPS.</p>`;
+                    resultContainer.classList.add('error');
+                    startButton.classList.remove('hidden');
+                    stopButton.classList.add('hidden');
+                    isScanning = false;
+                });
+            }
+            
+            function stopScanner() {
+                if (html5QrcodeScanner && isScanning) {
+                    html5QrcodeScanner.stop().then(() => {
+                        startButton.classList.remove('hidden');
+                        stopButton.classList.add('hidden');
+                        resultContainer.innerHTML = '<p>Escáner detenido</p>';
+                        resultContainer.classList.add('success');
+                        isScanning = false;
+                    }).catch((err) => {
+                        console.error("Error al detener el escáner:", err);
+                        isScanning = false;
+                    });
+                }
+            }
+        });
+    </script>
+</body>
+</html>
